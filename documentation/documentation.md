@@ -8,12 +8,11 @@ Ce dépôt contient les scripts de code, les fichiers de simulation (Wokwi) du r
 
 ```text
 robot-f1/
-├── fiches_de_missions_et_issues_github.md <-- liste des tâches à faire et comment
 |__ documentation/
 │   ├── Règlement_f1.pdf        <- Le règlement de robot-sumo.fr
 │   ├── datasheet_nano.pdf
 │   ├── nano_pinout.pdf         <- schémas avec nom des broches
-│   ├── Schéma_électronique.png <- ! pas le robot actuel, version supérieure
+│   ├── Schéma_électronique.png <- schéma fonctionnel du robot (tel que voulu)
 │   └── documentation.md
 |
 ├── hardware_kicad/             <-- fichiers KiCad du matériel (PCB, schémas)
@@ -30,7 +29,7 @@ robot-f1/
 ├── src/                         <-- Modules/fonctions utiles au robot
 │   ├── asservissement_pid.h
 │   └── asservissement_pid.cpp
-│   ├── config.h                 <-- Contient les pinout
+│   ├── config.h                 <-- Contient les pinout et les constantes utilisées
 │   ├── line_sensor.h
 │   ├── line_sensor.cpp
 │   ├── moteurs.h
@@ -101,7 +100,7 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 ---
 
 
-## 3. Protocole pour tester le code
+## 4. Protocole pour tester le code
 
 1. **Orientation de l'Arduino Nano :** Le connecteur **USB** doit impérativement pointer vers le **connecteur jaune XT30 et le module abaisseur vert `U1`**.(On peut aussi vérifier que les broches `GND` de l'Arduino sont connectées avec la borne négative du connecteur `XT30`) Sens de la batterie: `+` en bas, `-` en haut.
 2. **Réglage préalable du convertisseur Buck `U1` (`MP1584EN`) :** La sortie `OUT+` du régulateur est reliée directement à la broche `+5V` de l'Arduino **ne jamais l'insérer avant d'avoir mesuré $+5.0\text{ V}$ au voltmètre**. Une tension supérieure à $5.5\text{ V}$ détruirait instantanément le microcontrôleur.
@@ -109,7 +108,34 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 4. **Libraires/dépendances :** Installer à partir de l'Arduino IDE la librairie `Newping`
 
 ---
-## 4. Pistes d'amélioration du code
+## 5. Pistes d'amélioration du code
 
 1. **line_sensor.cpp:** `digitalWrite` et `analogRead` sont encore utilisés. Le mieux serait une solution avec les registres du processeur. Changer le délai actuel de 150µs peut rendre le robot plus rapide. Changer le tableau des poids des capteurs centraux avec les valeurs réelles selon l'espacement des capteurs.
 2. **obstacle_sensor.cpp:** Utiliser des interruptions peut être plus efficace que des fonctions bloquantes.
+
+
+## 6. État actuel du projet
+
+- **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
+- **Alimentation 5.0 V (`MP1584EN`) :** [ ] Non testée / [ ] Validée à ____ V
+- **Matériel vérifié :** [ ] 7 IR  [ ] 2 HC-SR04  [ ] Moteurs/L293D  [ ] Switch D8  [ ] D13/Q1
+
+### Fichiers `src/`
+- `config.h` : constantes et pinout fixées
+- `moteurs.{h,cpp}` : [non écrit]
+- `line_sensor.{h,cpp}` : [non écrit]
+- `obstacle_sensor.{h,cpp}` : [non écrit]
+- `asservissement_pid.{h,cpp}` : [non écrit]
+
+### Fichiers `examples/`
+- `f1_main` : machine à état [non écrit]
+- `test_moteurs` : [non écrit]
+- `test_IR` : [non écrit]
+- `test_US` : [non écrit]
+
+### Plan du projet
+1. Alim 5 V + continuité [Non Fait]
+2. Tests unitaires (`test_IR`, `test_US`, `test_moteurs`) [Non Fait]
+3. `f1_main` Q3 (suivi ligne + croisements + arrêt) [Non Fait]
+4. Q2 (obstacle) puis Q1 (mur) [Non Fait]
+5. Optimisation du code avec registres/interruptions [Non Fait]
