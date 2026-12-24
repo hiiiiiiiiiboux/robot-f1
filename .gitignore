@@ -1,0 +1,10 @@
+*.kicad_prl
+fp-info-cache
+*.bak
+_autosave-*
+*-save.kicad_pcb
+*.o
+*.hex
+*.elf
+build/
+.vscode/
