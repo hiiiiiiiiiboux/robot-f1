@@ -15,11 +15,6 @@ robot-f1/
 │   ├── Schéma_électronique.png <- schéma fonctionnel du robot (tel que voulu)
 │   └── documentation.md
 |
-├── hardware_kicad/             <-- fichiers KiCad du matériel (PCB, schémas)
-│   ├── f1.kicad_pro
-│   ├── f1.kicad_sch
-│   └── f1.kicad_pcb
-|
 ├── Wokwi/                      <-- Dossiers de simulation pour Wokwi
 │   ├── capteur_obstacle
 │   ├── ...
@@ -117,7 +112,7 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 ## 6. État actuel du projet
 
 - **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
-- **Alimentation 5.0 V (`MP1584EN`) :** [ ] Non testée / [ ] Validée à ____ V
+- **Alimentation 5.0 V (`MP1584EN`) :** [X] Validée à 5.15 V
 - **Matériel vérifié :** [ ] 7 IR  [ ] 2 HC-SR04  [ ] Moteurs/L293D  [ ] Switch D8  [ ] D13/Q1
 
 ### Fichiers `src/`
@@ -132,6 +127,7 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 - `test_moteurs` : [non écrit]
 - `test_IR` : [non écrit]
 - `test_US` : [non écrit]
+- `arduino_nano_fonctionnement` : [écrit]
 
 ### Plan du projet
 1. Alim 5 V + continuité [Non Fait]
