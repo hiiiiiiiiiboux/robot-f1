@@ -25,18 +25,19 @@
 #define PIN_MOTEUR_PWM_R       9   // Puissance / Vitesse Moteur Droit
 #define PIN_MOTEUR_PWM_L       10  // Puissance / Vitesse Moteur Gauche
 
-// --- Détection de ligne (Optique IR au sol) ---
-#define PIN_LINE_A0            A0  // Capteur extérieur gauche (détection repères/marques)
-#define PIN_LINE_A1            A1  // Capteur intermédiaire gauche
-#define PIN_LINE_A2            A2  // Capteur central gauche (suivi de ligne fin)
-#define PIN_LINE_A3            A3  // Capteur central droit (suivi de ligne fin)
-#define PIN_LINE_A4            A4  // Capteur extérieur droit (détection repères/marques)
-#define PIN_LINE_A5            A5  // Capteur extérieur droit (détection repères/marques)
-#define PIN_LINE_A6            A6  // Capteur extérieur droit (détection repères/marques)
-// Note: actuellement A5 et A6 pas connecté, et branchements capteurs à voir
+// --- Détection de ligne (Optique IR au sol - 7 capteurs A0 à A6) ---
+// Disposition vue de dessus (avant du robot vers le haut) :
+//   Barrette centrale : A5 (G) | A4 (CG) | A3 (C) | A2 (CD) | A1 (D)
+//   Capteurs externes : A6 (Ext. G) | A0 (Ext. D)
+#define PIN_LINE_A0            A0  // C0 : Externe Droit (marques Départ/Arrivée 40 mm et croisements)
+#define PIN_LINE_A1            A1  // C1 : Ligne Droit
+#define PIN_LINE_A2            A2  // C2 : Ligne Centre-Droit
+#define PIN_LINE_A3            A3  // C3 : Ligne Centre (référence 0)
+#define PIN_LINE_A4            A4  // C4 : Ligne Centre-Gauche
+#define PIN_LINE_A5            A5  // C5 : Ligne Gauche
+#define PIN_LINE_A6            A6  // C6 : Externe Gauche (croisements 90° ; analog-only sur Nano)
 
-
-#define PIN_LINE_PILOTE        13  // Commande du transitor pour capteur de ligne  (état haut = émetteurs optiques allumés) 
+#define PIN_LINE_PILOTE        13  // Commande du transistor Q1 (HIGH = LEDs IR allumées)
 
 // --- Capteurs Ultrasons ---
 #define PIN_US_FRONT_TRIG      6
@@ -73,11 +74,20 @@
  * Définissent la sensibilité de lecture du contraste blanc/noir.
  */
 
-// Seuil de basculement brut : en dessous = surface blanche, au-dessus = ligne noire
+// Seuil de basculement normalisé [0..1000] : <= blanc, > noir
 #define SEUIL_CONTRASTE_LIGNE       500
 
-// Nombre de capteurs devant voir du noir simultanément pour valider la ligne d'arrivée
-#define SEUIL_NB_CAPTEURS_ARRET     4
+// Amplitude minimale (cal_max - cal_min) pour considérer un capteur calibré (IR-03)
+#define LINE_SEUIL_AMP_MIN          50
+
+// Seuil de bruit ignoré dans le calcul du barycentre (sur [0..1000])
+#define LINE_SEUIL_BRUIT            50
+
+// Délai d'établissement des phototransistors après commutation de D13 (en µs)
+#define LINE_DELAI_ETABLISSEMENT_US 150
+
+// Seuil bas sur raw_off signalant une saturation par lumière ambiante (IR-04)
+#define LINE_SEUIL_SATURATION_OFF   50
 
 
 /* ============================================================================

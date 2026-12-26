@@ -36,12 +36,12 @@ robot-f1/
     │   └── f1_main.ino          <-- Code principal pour la course
     ├── test_moteurs/
     │   └── test_moteurs.ino     <-- Tests moteurs
-    └── test_line_sensor/
-        └── test_line_sensor.ino <-- Tests capteurs de ligne/marques
+    └── test_IR/
+        └── test_IR.ino <-- Tests capteurs de ligne/marques
 
 ```
 
-## 2. Architecture Matérielle
+## 2. Architecture Matérielle/Logicielle
 
 ### 2.1 Chaîne fonctionnelle
 Pour plus d'informations, voir `Schéma_électronique.png`
@@ -50,19 +50,51 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 3. **Activation synchrone des LEDs (`Pilote Led`) :** Toutes les cathodes des LEDs infrarouges rejoignent le collecteur d'un transistor NPN `2N2222` (`Q1`), piloté sur sa base via une résistance de $220\,\Omega$ (`R201`) par la broche **`D13`** (`PB5`, label `Pilote`).
 4. **Puissance Moteur (`U101` - `L293D`) :** Double pont en H pilotant les deux moteurs à courant continu via les borniers `J110` et `J111`.
 
+
+### 2.2 Architecture logicielle en 3 couches (parallélisation)
+
+Pour ne jamais dépendre du matériel pendant le développement, le code est découpé en trois couches strictes :
+
+```text
++-------------------------------------------------------------------+
+| COUCHE 3 — APPLICATION (examples/f1_main/f1_main.ino)             |
+| Machine d'états : IDLE_CALIB -> LINE_FOLLOW -> AVOID_CUBE         |
+|                              -> WALL_FOLLOW -> HARD_STOP          |
++-------------------------------------------------------------------+
+        |                       |                       |
+        v                       v                       v
++---------------+      +------------------+      +------------------+
+| COUCHE 2      |      | COUCHE 2         |      | COUCHE 2         |
+| Interpréteur  |      | Régulateurs PID  |      | Stratégie        |
+| de ligne      |      | (ligne & mur)    |      | d'évitement Q2   |
+| (poids,       |      | + profil vitesse |      | (séquence temps) |
+|  marques)     |      |                  |      |                  |
++---------------+      +------------------+      +------------------+
+   ^ (valeurs               ^ (erreur,                ^ (dist_front,
+   |  0..1000)              |  dist_left)             |  dt)
++-------------------------------------------------------------------+
+| COUCHE 1 — HAL / PILOTES MATÉRIELS (src/config.h + .cpp)          |
+| line_sensor | obstacle_sensor | moteurs |                         |
+| (Seule couche qui touche aux broches Arduino, PWM et ADC)         |
++-------------------------------------------------------------------+
+```
+
+**Règle d'or :** la couche 2 (calculs purs) n'appelle jamais `analogRead()`, `digitalWrite()` ni `millis()`. Elle prend des nombres en entrée et retourne des nombres en sortie.
+
+
 ---
 
-### 2.2 Pinout de référence
+### 2.3 Pinout de référence
 
 | Broche Arduino | Port / Bit AVR | Label KiCad | Connecteur / Composant | Rôle fonctionnel dans le robot |
 | :--- | :--- | :--- | :--- | :--- |
 | **`A0`** | `PC0` (ADC0) | `A0` | `J101` (`Line_sensor_1`) | **Capteur `C0` (Externe Droit)** : Détection marques Départ/Arrivée ($40\text{ mm}$) et croisements |
-| **`A1`** | `PC1` (ADC1) | `A1` | `J102` (`Line_sensor_2`) | **Capteur `C1` (Externe Gauche)** : Détection des croisements perpendiculaires ($90^\circ$) |
-| **`A2`** | `PC2` (ADC2) | `A2` | `J103` (`Line_sensor_3`) | **Capteur `C2` (Ligne Droit)** : Suivi de ligne (Barycentre PID) |
-| **`A3`** | `PC3` (ADC3) | `A3` | `J104` (`Line_sensor_4`) | **Capteur `C3` (Ligne Centre-Droit)** : Suivi de ligne (Barycentre PID) |
-| **`A4`** | `PC4` (ADC4) | `A4` | `J105` (`Line_sensor_5`) | **Capteur `C4` (Ligne Centre)** : Suivi de ligne (Barycentre PID - Référence $0$) |
-| **`A5`** | `PC5` (ADC5) | `A5` | `J106` (`Line_sensor_6`) | **Capteur `C5` (Ligne Centre-Gauche)** : Suivi de ligne (Barycentre PID) |
-| **`A6`** | `ADC6` | `A6` | `J107` (`Line_sensor_7`) | **Capteur `C6` (Ligne Gauche)** : Suivi de ligne (Barycentre PID) |
+| **`A1`** | `PC1` (ADC1) | `A1` | `J102` (`Line_sensor_2`) | **Capteur `C1` (Ligne Droit)** : Suivi de ligne | 
+| **`A2`** | `PC2` (ADC2) | `A2` | `J103` (`Line_sensor_3`) | **Capteur `C2` (Ligne Centre-Droit)** : Suivi de ligne  |
+| **`A3`** | `PC3` (ADC3) | `A3` | `J104` (`Line_sensor_4`) | **Capteur `C3` (Ligne Centre)** : Suivi de ligne (Référence $0$) |
+| **`A4`** | `PC4` (ADC4) | `A4` | `J105` (`Line_sensor_5`) | **Capteur `C4` (Ligne Centre-Gauche)** : Suivi de ligne |
+| **`A5`** | `PC5` (ADC5) | `A5` | `J106` (`Line_sensor_6`) |  **Capteur `C5` (Ligne Gauche)** : Suivi de ligne |
+| **`A6`** | `ADC6` | `A6` | `J107` (`Line_sensor_7`) |**Capteur `C6` (Externe Gauche)** : Détection des croisements perpendiculaires ($90^\circ$)  |
 | **`A7`** | `ADC7` | *Non connecté* | Libre (Broche 26 Nano) | *Réservé pour l'ajout d'un potentiomètre de réglage de vitesse sur piste* |
 | **`D2`** | `PD2` | `IN_R1` | `U101` (`L293D` - Pin 7 `2A`) | Commande de direction 1 — Moteur Droit |
 | **`D3`** | `PD3` | `IN_R2` | `U101` (`L293D` - Pin 2 `1A`) | Commande de direction 2 — Moteur Droit |
@@ -77,6 +109,21 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 | **`D12`** | `PB4` (`PCINT4`) | `Ultrason2_echo` | `J109` (`Ultrason_Side`) | Retour Echo (Mesure par interruption) — Ultrason Gauche |
 | **`D13`** | `PB5` | `Pilote` | `R201` $\rightarrow$ Base `Q1` (`2N2222`) | Alimentation globale des LEDs infrarouges des capteurs de ligne |
 
+**Disposition physique des capteurs IR (vue de dessus, sens de la marche vers le haut ↑) :**
+
+```text
+          ▲  Avant du robot (sens de marche)  ▲
+
+   [A5]     [A4]     [A3]     [A2]     [A1]             [A6]    [A0]
+   Ligne    Centre   Centre   Centre   Ligne            Ext.     Ext.
+   Gauche   Gauche            Droit    Droit            Gauche   Droit
+   (C5)     (C4)     (C3)     (C2)     (C1)             (C6)     (C0)
+
+                        <--------- Barrette de suivi ---------->
+```
+
+> **Note :** Les 5 capteurs centraux (`A5` à `A1`) servent au calcul du barycentre (suivi de ligne). Les 2 capteurs externes (`A6` gauche et `A0` droit) sont espacés du bloc de suivi et servent à la détection des croisements $90^\circ$ et des marques Départ/Arrivée.
+
 ---
 
 
@@ -84,9 +131,9 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 
 | Contrainte du règlement | Impact sur le robot | Solution technique implémentée |
 | :--- | :--- | :--- |
-| **Ligne noire de $19\text{ mm}$, chicanes et rayon min de $20\text{ cm}$** | Risque d'oscillation et de décrochage à haute vitesse. | Asservissement **PD discret à $100\text{ Hz}$** sur barycentre des 5 capteurs centraux (`A2` à `A6`) + réduction automatique de la vitesse de base lorsque $\|\text{Erreur}\|$ est forte. |
-| **Croisements perpendiculaires à $90^\circ$** | Le robot a l'interdiction absolue de tourner à un croisement. | Si `C1` (`A1`, gauche) **ET** `C0` (`A0`, droite) détectent du noir en même temps que le centre, c'est un croisement : on verrouille la correction à $0$ pendant $60\text{ ms}$. |
-| **Marques Départ / Arrivée ($40\text{ mm}$ à droite) et arrêt $< 1\text{ m}$** | Le robot doit s'arrêter tout seul entre la ligne d'arrivée et la ligne de départ ($1\text{ m}$) pendant $\ge 5\text{ s}$. | Si `C0` (`A0`, droite) détecte du noir **sans** que `C1` (`A1`, gauche) ne soit actif : 1re impulsion = Départ ; 2e impulsion = Arrivée $\rightarrow$ **Freinage actif par inversion de polarité ($150\text{ ms}$) puis court-circuit magnétique**. |
+| **Ligne noire de $19\text{ mm}$, chicanes et rayon min de $20\text{ cm}$** | Risque d'oscillation et de décrochage à haute vitesse. | Asservissement **PD discret à $100\text{ Hz}$** sur barycentre des 5 capteurs centraux (`A1` à `A5`) + réduction automatique de la vitesse de base lorsque $\|\text{Erreur}\|$ est forte. |
+| **Croisements perpendiculaires à $90^\circ$** | Le robot a l'interdiction absolue de tourner à un croisement. | Si les deux capteurs externes détectent du noir, ce n'est pas la ligne d'arrivée mais un croisement. |
+| **Marques Départ / Arrivée ($40\text{ mm}$ à droite) et arrêt $< 1\text{ m}$** | Le robot doit s'arrêter tout seul entre la ligne d'arrivée et la ligne de départ ($1\text{ m}$) pendant $\ge 5\text{ s}$. | Si le capteur externe droit détecte du noir **sans** que le capteur externe gauche n'en détecte : 1re impulsion = Départ ; 2e impulsion = Arrivée $\rightarrow$ **Freinage actif par inversion de polarité ($150\text{ ms}$) puis court-circuit magnétique**. |
 | **Qualification Q2 : Cube de $100\text{ mm}$ sur la piste** | Tout contact avec le cube invalide l'essai. Situé à $\ge 1\text{ m}$ d'un virage. | L'ultrason avant (`D6`/`D7`) scrute en tâche de fond. Si $\text{distance} \le 22\text{ cm}$ en ligne droite : passage dans l'état `AVOID_OBSTACLE` (déboîtement, contournement, réacquisition de la ligne). |
 | **Qualification Q1 : Disparition de la piste en virage gauche + Mur à $15\text{ cm}$** | Plus aucune ligne noire au sol ; un mur de $10\text{ cm}$ de haut longe la gauche à $15\text{ cm}$. | Si les 5 capteurs centraux lisent du blanc (`total_activation < seuil`) **ET** que l'ultrason gauche (`D11`/`D12`) mesure entre $8\text{ cm}$ et $25\text{ cm}$ : basculement automatique sur un **PID de suivi de mur** ($\text{consigne} = 150\text{ mm}$) jusqu'au retour de la ligne noire. |
 | **Chapitre 10 : Éclairage ambiant non uniforme** | Les ombres ou spots lumineux faussent les seuils des phototransistors. | **Détection synchrone via `D13` (`Q1`)** : pour chaque cycle, on mesure `ADC_ON` (`D13 = HIGH`), puis `ADC_OFF` (`D13 = LOW`). La différence `Δ = ADC_ON - ADC_OFF` permet de soustraire la composante de lumière ambiante. | |
@@ -105,27 +152,64 @@ Pour plus d'informations, voir `Schéma_électronique.png`
 ---
 ## 5. Pistes d'amélioration du code
 
-1. **line_sensor.cpp:** `digitalWrite` et `analogRead` sont encore utilisés. Le mieux serait une solution avec les registres du processeur. Changer le délai actuel de 150µs peut rendre le robot plus rapide. Changer le tableau des poids des capteurs centraux avec les valeurs réelles selon l'espacement des capteurs.
+1. **line_sensor.cpp:** `digitalWrite` et `analogRead` sont encore utilisés, on peut utiliser les registres du microcontrôleur. Changer le délai actuel de 150µs (temps de commutation du transistor Pilote) peut rendre le robot plus rapide. Changer le tableau des poids des capteurs centraux.
 2. **obstacle_sensor.cpp:** Utiliser des interruptions peut être plus efficace que des fonctions bloquantes.
 
 
-## 6. État actuel du projet
+## 6. Spécification et plan de test — Module `line_sensor`
+
+### 1. Rôle et contrat du module
+Le module transforme la lecture électrique des capteurs infrarouges en informations directement exploitables par l'asservissement et la machine d'états :
+* **Une seule acquisition par cycle** (`line_sensor_update()`), pour que toutes les grandeurs (valeurs brutes, normalisées, erreur, flags) soient synchronisées sur le même instant.
+* **Immunité à la lumière ambiante** : les différentes teintes de blanc/noir n'affectent pas le suivi de ligne
+* **Découplage matériel** : le code fonctionne avec et sans les capteurs de ligne d'arrivée. 
+
+### 2. Hypothèses physiques à vérifier au premier test
+* **Emplacement des capteurs** : Fixer l'ordre et la distances des capteurs entre eux dans `config.h`.
+* **Comportement du phototransistor** : Déterminer la correspondance entre l'état haut/bas et le blanc/noir des capteurs.
+* **Temps d'établissement** : Vérifier que le délai de commutation de `D13` (ex. `150 µs`) suffit pour atteindre une chute franche sans fausser la mesure.
+
+### 3. Matrice des cas de test (critères PASS / FAIL)
+
+| ID | Catégorie | Scénario testé | Entrée / Condition | Résultat attendu | Validation (PASS/FAIL) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`IR-01`** | Matériel | État statique et dynamique de chaque capteur | Robot immobile sur surface blanche | Chute franche `off - on` sur chaque capteur (pas de LED éteinte, pas de piste coupée, et temps de réponse OK à la vitesse nominale). | FAIL |
+| **`IR-02`** | Limite / Bug | **État non calibré** | Appel de `update()` juste après `init()` ou `reset_calibration()` | Aucun underflow `uint16_t` ni division par zéro ; comportement déterministe et alerte de calibration absente. | FAIL |
+| **`IR-03`** | Calibration | Balayage blanc / noir | Passage complet de tous les capteurs sur la piste | `cal_min` < `cal_max` et amplitude `>= SEUIL_AMP_MIN` sur chaque capteur ; bilan consultable via l'API. | FAIL |
+| **`IR-04`** | Limite | Bruit ou saturation lumineuse | Lumière ambiante forte (`off` bas) ou `lecture_on > lecture_off` | La valeur brute reste bornée dans `[0, 1023]`, sans bascule artificielle vers un faux blanc (`0`). | FAIL |
+| **`IR-05`** | Règlement Ch.10 | Immunité éclairage externe | Lampe externe rapprochée sur surface fixe | La composante ambiante bouge mais la réflectance utile (`diff`) reste stable tant que le capteur ne sature pas. | FAIL |
+| **`IR-06`** | Normalisation | Cohérence d'échelle | Capteur sur blanc puis sur noir après calibration | Valeur normalisée proche de `0` sur blanc et de `1000` sur noir, bornée dans `[0, 1000]`. | FAIL |
+| **`IR-07`** | Guidage (Q3) | Barycentre et signe d'erreur | Ligne déplacée de gauche à droite sous les capteurs centraux | `0` centré, signe cohérent gauche/droite (convention documentée dans `.h`), variation monotone sans saut. | FAIL |
+| **`IR-08`** | Limite | Perte de piste | Tous les capteurs centraux sur du blanc | `piste_perdue == true` et erreur saturée dans la direction de la dernière vue (pas de valeur arbitraire incohérente). | FAIL |
+| **`IR-09`** | Règlement Q3 | Distinction **Croisement 90°** vs **Marque Départ/Arrivée** | Capteurs externes `A0` et `A6` actifs ensemble vs `A0` (droit) seul | `A0 + A6` → `CROISEMENT_90` (ne jamais arrêter le robot). Marque droite seule → `MARQUE_DROITE`. | FAIL |
+| **`IR-10`** | Temps réel | Durée d'exécution | Mesure de `line_sensor_update()` sur `N` cycles | Durée connue en `µs`, très inférieure au budget de la boucle d'asservissement (`10 000 µs` à `100 Hz`). | FAIL |
+
+
+### 4. Contraintes d'architecture pour `line_sensor.h` / `.cpp`
+* Aucun calcul de marque ni de `min`/`max` ne doit être dupliqué dans `test_line_sensor.ino` : le module expose des accesseurs en lecture seule (`cal_min`, `cal_max`, `raw_off`, `raw_on`, `norm`, `erreur`, `piste_perdue`, `marque`).
+* Le fichier de test ne fait que : lire les commandes Série, appeler les fonctions du module et afficher l'état.
+
+### 5. Critère de sortie du module
+Le module `line_sensor` est considéré comme **validé** uniquement lorsque les tests `IR-01` à `IR-10` sont `PASS` sur le matériel réel (et non seulement en simulation).
+
+
+## 7. État actuel du projet
 
 - **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
 - **Alimentation 5.0 V (`MP1584EN`) :** [X] Validée à 5.15 V
 - **Matériel vérifié :** [ ] 7 IR  [ ] 2 HC-SR04  [ ] Moteurs/L293D  [ ] Switch D8  [ ] D13/Q1
 
 ### Fichiers `src/`
-- `config.h` : constantes et pinout fixées
+- `config.h` : constantes et pinout quasiment fixées
 - `moteurs.{h,cpp}` : [non écrit]
-- `line_sensor.{h,cpp}` : [non écrit]
+- `line_sensor.{h,cpp}` : [écrit, non testé]
 - `obstacle_sensor.{h,cpp}` : [non écrit]
 - `asservissement_pid.{h,cpp}` : [non écrit]
 
 ### Fichiers `examples/`
 - `f1_main` : machine à état [non écrit]
 - `test_moteurs` : [non écrit]
-- `test_IR` : [non écrit]
+- `test_IR` : [écrit, non testé]
 - `test_US` : [non écrit]
 - `arduino_nano_fonctionnement` : [écrit]
 
