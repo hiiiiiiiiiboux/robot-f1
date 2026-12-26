@@ -173,16 +173,16 @@ Le module transforme la lecture électrique des capteurs infrarouges en informat
 
 | ID | Catégorie | Scénario testé | Entrée / Condition | Résultat attendu | Validation (PASS/FAIL) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`IR-01`** | Matériel | État statique et dynamique de chaque capteur | Robot immobile sur surface blanche | Chute franche `off - on` sur chaque capteur (pas de LED éteinte, pas de piste coupée, et temps de réponse OK à la vitesse nominale). | FAIL |
-| **`IR-02`** | Limite / Bug | **État non calibré** | Appel de `update()` juste après `init()` ou `reset_calibration()` | Aucun underflow `uint16_t` ni division par zéro ; comportement déterministe et alerte de calibration absente. | FAIL |
-| **`IR-03`** | Calibration | Balayage blanc / noir | Passage complet de tous les capteurs sur la piste | `cal_min` < `cal_max` et amplitude `>= SEUIL_AMP_MIN` sur chaque capteur ; bilan consultable via l'API. | FAIL |
-| **`IR-04`** | Limite | Bruit ou saturation lumineuse | Lumière ambiante forte (`off` bas) ou `lecture_on > lecture_off` | La valeur brute reste bornée dans `[0, 1023]`, sans bascule artificielle vers un faux blanc (`0`). | FAIL |
-| **`IR-05`** | Règlement Ch.10 | Immunité éclairage externe | Lampe externe rapprochée sur surface fixe | La composante ambiante bouge mais la réflectance utile (`diff`) reste stable tant que le capteur ne sature pas. | FAIL |
-| **`IR-06`** | Normalisation | Cohérence d'échelle | Capteur sur blanc puis sur noir après calibration | Valeur normalisée proche de `0` sur blanc et de `1000` sur noir, bornée dans `[0, 1000]`. | FAIL |
-| **`IR-07`** | Guidage (Q3) | Barycentre et signe d'erreur | Ligne déplacée de gauche à droite sous les capteurs centraux | `0` centré, signe cohérent gauche/droite (convention documentée dans `.h`), variation monotone sans saut. | FAIL |
-| **`IR-08`** | Limite | Perte de piste | Tous les capteurs centraux sur du blanc | `piste_perdue == true` et erreur saturée dans la direction de la dernière vue (pas de valeur arbitraire incohérente). | FAIL |
-| **`IR-09`** | Règlement Q3 | Distinction **Croisement 90°** vs **Marque Départ/Arrivée** | Capteurs externes `A0` et `A6` actifs ensemble vs `A0` (droit) seul | `A0 + A6` → `CROISEMENT_90` (ne jamais arrêter le robot). Marque droite seule → `MARQUE_DROITE`. | FAIL |
-| **`IR-10`** | Temps réel | Durée d'exécution | Mesure de `line_sensor_update()` sur `N` cycles | Durée connue en `µs`, très inférieure au budget de la boucle d'asservissement (`10 000 µs` à `100 Hz`). | FAIL |
+| **`IR-01`** | Matériel | État statique et dynamique de chaque capteur | Robot immobile sur surface blanche | Chute franche `off - on` sur chaque capteur (pas de LED éteinte, pas de piste coupée, et temps de réponse OK à la vitesse nominale). | FAIL *(matériel réel requis)* |
+| **`IR-02`** | Limite / Bug | **État non calibré** | Appel de `update()` juste après `init()` ou `reset_calibration()` | Aucun underflow `uint16_t` ni division par zéro ; comportement déterministe et alerte de calibration absente. | PASS (Wokwi) — `min:1023 max:0`, `is_calibrated == false`, `raw` `[0..1023]`, `norm` `[0..1000]` |
+| **`IR-03`** | Calibration | Balayage blanc / noir | Passage complet de tous les capteurs sur la piste | `cal_min` < `cal_max` et amplitude `>= SEUIL_AMP_MIN` sur chaque capteur ; bilan consultable via l'API. | PASS (Wokwi) |
+| **`IR-04`** | Limite | Bruit ou saturation lumineuse | Lumière ambiante forte (`off` bas) ou `lecture_on > lecture_off` | La valeur brute reste bornée dans `[0, 1023]`, sans bascule artificielle vers un faux blanc (`0`). | FAIL *(matériel réel requis)* |
+| **`IR-05`** | Règlement Ch.10 | Immunité éclairage externe | Lampe externe rapprochée sur surface fixe | La composante ambiante bouge mais la réflectance utile (`diff`) reste stable tant que le capteur ne sature pas. | FAIL *(matériel réel requis)* |
+| **`IR-06`** | Normalisation | Cohérence d'échelle | Capteur sur blanc puis sur noir après calibration | Valeur normalisée proche de `0` sur blanc et de `1000` sur noir, bornée dans `[0, 1000]`. | PASS (Wokwi) |
+| **`IR-07`** | Guidage (Q3) | Barycentre et signe d'erreur | Ligne déplacée de gauche à droite sous les capteurs centraux | `0` centré, signe cohérent gauche/droite (convention documentée dans `.h`), variation monotone sans saut. | PASS (Wokwi) |
+| **`IR-08`** | Limite | Perte de piste | Tous les capteurs centraux sur du blanc | `piste_perdue == true` et erreur saturée dans la direction de la dernière vue (pas de valeur arbitraire incohérente). | PASS (Wokwi) |
+| **`IR-09`** | Règlement Q3 | Distinction **Croisement 90°** vs **Marque Départ/Arrivée** | Capteurs externes `A0` et `A6` actifs ensemble vs `A0` (droit) seul | `A0 + A6` → `CROISEMENT_90` (ne jamais arrêter le robot). Marque droite seule → `MARQUE_DROITE`. | PASS (Wokwi) |
+| **`IR-10`** | Temps réel | Durée d'exécution | Mesure de `line_sensor_update()` sur `N` cycles | Durée connue en `µs`, très inférieure au budget de la boucle d'asservissement (`10 000 µs` à `100 Hz`). | PASS (Wokwi) — 200 cycles : min `2200 µs`, moy `2207 µs`, max `2276 µs` (~22 % du budget) |
 
 
 ### 4. Contraintes d'architecture pour `line_sensor.h` / `.cpp`
@@ -202,14 +202,14 @@ Le module `line_sensor` est considéré comme **validé** uniquement lorsque les
 ### Fichiers `src/`
 - `config.h` : constantes et pinout quasiment fixées
 - `moteurs.{h,cpp}` : [non écrit]
-- `line_sensor.{h,cpp}` : [écrit, non testé]
+- `line_sensor.{h,cpp}` : [écrit, pré-validé sur Wokwi : `IR-02`, `IR-03`, `IR-06`, `IR-08`, `IR-09`, `IR-10`]
 - `obstacle_sensor.{h,cpp}` : [non écrit]
 - `asservissement_pid.{h,cpp}` : [non écrit]
 
 ### Fichiers `examples/`
 - `f1_main` : machine à état [non écrit]
 - `test_moteurs` : [non écrit]
-- `test_IR` : [écrit, non testé]
+- `test_IR` : [écrit, pré-validé sur Wokwi — reste validation sur matériel réel]
 - `test_US` : [non écrit]
 - `arduino_nano_fonctionnement` : [écrit]
 

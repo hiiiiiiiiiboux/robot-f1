@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "author": "Equipe F1 Esisar",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-nano", "id": "nano", "top": 120, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a5",
+      "top": -190,
+      "left": -240,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a4",
+      "top": -190,
+      "left": -120,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a3",
+      "top": -190,
+      "left": 0,
+      "attrs": { "value": "700" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a2",
+      "top": -190,
+      "left": 120,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a1",
+      "top": -190,
+      "left": 240,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a6",
+      "top": -60,
+      "left": -100,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_a0",
+      "top": -60,
+      "left": 100,
+      "attrs": { "value": "0" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_ir_pilote",
+      "top": 86,
+      "left": 224.6,
+      "attrs": { "color": "purple", "label": "D13 (IR Pilote)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_led",
+      "top": 175,
+      "left": 225,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "nano:5V", "pot_a0:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a1:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a2:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a3:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a4:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a5:VCC", "red", [ "v0" ] ],
+    [ "nano:5V", "pot_a6:VCC", "red", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a0:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a1:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a2:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a3:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a4:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a5:GND", "black", [ "v0" ] ],
+    [ "nano:GND.1", "pot_a6:GND", "black", [ "v0" ] ],
+    [ "nano:A0", "pot_a0:SIG", "blue", [ "v0" ] ],
+    [ "nano:A1", "pot_a1:SIG", "orange", [ "v0" ] ],
+    [ "nano:A2", "pot_a2:SIG", "yellow", [ "v0" ] ],
+    [ "nano:A3", "pot_a3:SIG", "green", [ "v0" ] ],
+    [ "nano:A4", "pot_a4:SIG", "cyan", [ "v0" ] ],
+    [ "nano:A5", "pot_a5:SIG", "blue", [ "v0" ] ],
+    [ "nano:A6", "pot_a6:SIG", "magenta", [ "v0" ] ],
+    [ "nano:13", "r_led:1", "purple", [ "v0" ] ],
+    [ "r_led:2", "led_ir_pilote:A", "purple", [ "v0" ] ],
+    [ "nano:GND.2", "led_ir_pilote:C", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
