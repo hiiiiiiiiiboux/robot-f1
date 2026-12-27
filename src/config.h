@@ -67,6 +67,9 @@
 // Plafond de puissance absolu autorisé pour préserver les composants
 #define VITESSE_MAX_AUTORISEE       255
 
+// Durée de l'inversion de polarité lors du freinage actif à l'arrivée (en ms)
+#define MOTEUR_DUREE_FREIN_ACTIF_MS 150
+
 
 /* ============================================================================
  * 3. SEUILS DE DÉCISION OPTIQUE (SUIVI DE LIGNE)

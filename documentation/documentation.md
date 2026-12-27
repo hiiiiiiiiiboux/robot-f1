@@ -193,7 +193,41 @@ Le module transforme la lecture électrique des capteurs infrarouges en informat
 Le module `line_sensor` est considéré comme **validé** uniquement lorsque les tests `IR-01` à `IR-10` sont `PASS` sur le matériel réel (et non seulement en simulation).
 
 
-## 7. État actuel du projet
+## 7. Spécification et plan de test — Module `moteurs`
+
+### 1. Rôle et contrat du module
+Le module pilote le double pont en H `L293D` (`U101`) via `analogWrite()` sur `D9`/`D10` et les broches de direction `D2` à `D5`. On pourra plus tard remplacer les fonctions `analogWrite()` par une manipulation directe des registres si cela s'avère nécessaire :
+* **Initialisation** sûre des broches (sorties à l'arrêt, PWM à `0`).
+* **Application brute de la consigne** à chaque roue (sans gestion du seuil `VITESSE_MIN_DECOLLEMENT`, laissée à la couche 2).
+* **Freinage actif** à l'arrivée (inversion de polarité pendant `150 ms`, puis court-circuit magnétique).
+
+> **Précaution avant les tests :** Vérifier que le `L293D` ne s'échauffe pas avec l'inversion des polarités
+
+### 2. Changements à faire après le premier test
+* **Définir les constantes** : de la partie 2: réglages dynamiques de propulsion, dans `config.h`.
+* **Sens de rotation des roues** : Inverser si besoin dans le code 
+
+### 3. Matrice des cas de test (critères PASS / FAIL)
+
+| ID | Catégorie | Scénario testé | Entrée / Condition | Résultat attendu | Validation (PASS/FAIL) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`MOT-01`** | Matériel / Sécurité | **État initial sûr (`init`)** | Initialisation des moteurs, aucun mouvement | `PWM_R` (`D9`) et `PWM_L` (`D10`) à `0`, broches `D2` à `D5` en sortie à l'arrêt : aucun sursaut ni rotation parasite des roues. | À tester *(matériel réel requis)* |
+| **`MOT-02`** | Matériel / Câblage | **Isolation et sens — moteur droit** | Robot sur cale ; consigne droite `+130` (`VITESSE_BASE_VIRAGE`), gauche `0` | Seule la roue droite tourne, dans le sens avant du robot (pas d'effet sur le moteur gauche ; sinon inverser `D2`/`D3` ou le câblage du bornier correspondant). | À tester *(matériel réel requis)* |
+| **`MOT-03`** | Matériel / Câblage | **Isolation et sens — moteur gauche** | Robot sur cale ; consigne gauche `+130`, droite `0` | Seule la roue gauche tourne, dans le sens avant du robot (aucun couplage avec le moteur droit). | À tester *(matériel réel requis)* |
+| **`MOT-04`** | Direction | **Marche arrière et rotations sur place** | Robot sur cale ; séquences `(-130, -130)`, `(+130, -130)`, `(-130, +130)` | Recul synchrone pour `(-, -)` et rotations opposées cohérentes pour les signes croisés, sans inversion gauche/droite ni erreur logique sur `D2`–`D5`. | À tester *(matériel réel requis)* |
+| **`MOT-05`** | Contrat / Couche 1 | **Application brute sans seuil min** | Envoi de commandes| Le rapport cyclique demandé peut être mesuré à l'oscilloscope | À tester *(Wokwi / multimètre ou oscillo)* |
+| **`MOT-06`** | Limite / Bug | **Saturation hors plage et débordement** | Envoi de consignes hors `[-255, +255]` (ex. `+300`, `-300`, `+1000`, `-1000`) | Commandes écrêtées à `±VITESSE_MAX_AUTORISEE` (`255`) sans overflow entier ni inversion brutale de sens (ex. `+300` ne devient jamais `+44` ni négatif). | À tester *(Wokwi / matériel)* |
+| **`MOT-07`** | Dynamique / Terrain | **Décollement réel et progressivité** | Robot posé au sol sur piste ; paliers `0`, `65`, `130`, `180` (`VITESSE_BASE_LIGNE_DROITE`), `255` | Vitesse monotone à chaque palier et relevé du seuil réel de démarrage au sol (permet de valider ou d'ajuster `VITESSE_MIN_DECOLLEMENT` côté couche 2). | À tester *(matériel réel requis)* |
+| **`MOT-08`** | Mécanique / Symétrie | **Dérive en ligne droite sans PID** | Robot posé au sol, consigne symétrique sur une distance mesurée | Trajectoire sensiblement rectiligne ; mesure de l'écart latéral reproductible pour diagnostiquer un moteur plus lent ou un frottement mécanique avant de régler le PID. | À tester *(matériel réel requis)* |
+| **`MOT-09`** | Règlement (Arrivée) | **Freinage et arrêt** | Robot lancé au sol à sa vitesse maximale, déclenchement de la fonction de freinage | Inversion effective de polarité pendant `150 ms` puis court-circuit magnétique (`IN1 == IN2` avec `EN` actif à `255`, et non `EN = 0`) ; arrêt en moins de `1 m`, sans repartir en marche arrière. | À tester *(matériel réel requis)* |
+| **`MOT-10`** | Arrêt / Sécurité | **Frein magnétique vs roue libre** | Robot sur cale lancé à `+180` : comparaison entre arrêt roue libre (`EN = 0`) et court-circuit magnétique (`IN1 == IN2`, `EN = 255`) | En roue libre la roue continue sur son inertie ; en frein magnétique la décélération est nettement plus franche et l'axe résiste davantage à la rotation manuelle. | À tester *(matériel réel requis)* |
+| **`MOT-11`** | Matériel / Énergie | **Inversion brutale et stabilité alim** | Robot posé au sol, alternance rapide `+255` vers `-255` puis freinage | Aucun reset de l'Arduino Nano (chute de `+BATT` amortie par `C3` de `470 µF`, `5 V` stable), pas de surchauffe anormale du `L293D`, aucune bascule parasite des LEDs IR (`D13`). | À tester *(matériel réel requis)* |
+| **`MOT-12`** | Temps réel | **Budget CPU et isolation des broches** | Mesure de durée d'exécution (`micros()`) sur `N` appels de commande ; contrôle des broches voisines | Durée très inférieure à `PERIODE_BOUCLE_MS` (`10 000 µs` à `100 Hz`) ; `D6`–`D8` et `D11`–`D13` inchangées. Si le freinage bloque `150 ms`, vérifier qu'il n'est appelé qu'à l'arrêt final. | À tester *(Wokwi / matériel)* |
+
+### 4. Critère de sortie du module
+Le module `moteurs` est considéré comme **validé** uniquement lorsque les tests `MOT-01` à `MOT-12` sont `PASS` sur le matériel réel (en complément des vérifications logiques sur Wokwi).
+
+## 8. État actuel du projet
 
 - **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
 - **Alimentation 5.0 V (`MP1584EN`) :** [X] Validée à 5.15 V
@@ -201,17 +235,17 @@ Le module `line_sensor` est considéré comme **validé** uniquement lorsque les
 
 ### Fichiers `src/`
 - `config.h` : constantes et pinout quasiment fixées
-- `moteurs.{h,cpp}` : [non écrit]
+- `moteurs.{h,cpp}` : [écrit non testé]
 - `line_sensor.{h,cpp}` : [écrit, pré-validé sur Wokwi : `IR-02`, `IR-03`, `IR-06`, `IR-08`, `IR-09`, `IR-10`]
 - `obstacle_sensor.{h,cpp}` : [non écrit]
 - `asservissement_pid.{h,cpp}` : [non écrit]
 
 ### Fichiers `examples/`
 - `f1_main` : machine à état [non écrit]
-- `test_moteurs` : [non écrit]
+- `test_moteurs` : [écrit non testé]
 - `test_IR` : [écrit, pré-validé sur Wokwi — reste validation sur matériel réel]
 - `test_US` : [non écrit]
-- `arduino_nano_fonctionnement` : [écrit]
+- `arduino_nano_fonctionnement` : [écrit non testé]
 
 ### Plan du projet
 1. Alim 5 V + continuité [Non Fait]
