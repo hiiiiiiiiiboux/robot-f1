@@ -242,6 +242,10 @@ Les tests devront vérifier les différents points :
 - **Temps d'exécution :** Temps processeur suffisament court pour ne pas perturber le robot [ ]
 
 
+### 3. Avancement
+Les codes ont été testé sur Wokwi, pour un seul capteur. Dans le pire cas le temps d'un tir US est de 3000 µs (champ libre), avec un temps moyen par appel de 10 à 20 µs. Les distances mesurées sont fiables (sur Wokwi), et les seuils de détection d'obstacle sont respectés.
+
+
 ## 8. État actuel du projet
 
 - **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
@@ -252,14 +256,14 @@ Les tests devront vérifier les différents points :
 - `config.h` : constantes et pinout quasiment fixées
 - `moteurs.{h,cpp}` : [écrit non testé]
 - `line_sensor.{h,cpp}` : [écrit, pré-validé sur Wokwi : `IR-02`, `IR-03`, `IR-06`, `IR-08`, `IR-09`, `IR-10`]
-- `obstacle_sensor.{h,cpp}` : [écrit non testé — capteur avant `D6`/`D7` uniquement]
+- `obstacle_sensor.{h,cpp}` : [écrit testé sur Wokwi]
 - `asservissement_pid.{h,cpp}` : [non écrit]
 
 ### Fichiers `examples/`
 - `f1_main` : machine à état [non écrit]
 - `test_moteurs` : [écrit non testé]
 - `test_IR` : [écrit, pré-validé sur Wokwi — reste validation sur matériel réel]
-- `test_US` : [écrit non testé — capteur avant `D6`/`D7` uniquement]
+- `test_US` : [écrit pré-validé sur Wokwi]
 - `arduino_nano_fonctionnement` : [écrit non testé]
 
 ### Plan du projet

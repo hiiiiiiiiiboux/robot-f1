@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "author": "Equipe F1",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-nano", "id": "nano", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrason",
+      "top": -276.9,
+      "left": 72.7,
+      "attrs": { "distance": "3" }
+    }
+  ],
+  "connections": [
+    [ "nano:GND.1", "ultrason:GND", "black", [ "v0" ] ],
+    [ "nano:5V", "ultrason:VCC", "red", [ "v0" ] ],
+    [ "nano:6", "ultrason:TRIG", "blue", [ "v0" ] ],
+    [ "nano:7", "ultrason:ECHO", "green", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
