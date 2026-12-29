@@ -36,8 +36,10 @@ robot-f1/
     │   └── f1_main.ino          <-- Code principal pour la course
     ├── test_moteurs/
     │   └── test_moteurs.ino     <-- Tests moteurs
-    └── test_IR/
-        └── test_IR.ino <-- Tests capteurs de ligne/marques
+    ├── test_IR/
+    │   └── test_IR.ino          <-- Tests capteurs de ligne/marques
+    └── test_US/
+        └── test_US.ino          <-- Tests capteur ultrason
 
 ```
 
@@ -134,7 +136,7 @@ Pour ne jamais dépendre du matériel pendant le développement, le code est dé
 | **Ligne noire de $19\text{ mm}$, chicanes et rayon min de $20\text{ cm}$** | Risque d'oscillation et de décrochage à haute vitesse. | Asservissement **PD discret à $100\text{ Hz}$** sur barycentre des 5 capteurs centraux (`A1` à `A5`) + réduction automatique de la vitesse de base lorsque $\|\text{Erreur}\|$ est forte. |
 | **Croisements perpendiculaires à $90^\circ$** | Le robot a l'interdiction absolue de tourner à un croisement. | Si les deux capteurs externes détectent du noir, ce n'est pas la ligne d'arrivée mais un croisement. |
 | **Marques Départ / Arrivée ($40\text{ mm}$ à droite) et arrêt $< 1\text{ m}$** | Le robot doit s'arrêter tout seul entre la ligne d'arrivée et la ligne de départ ($1\text{ m}$) pendant $\ge 5\text{ s}$. | Si le capteur externe droit détecte du noir **sans** que le capteur externe gauche n'en détecte : 1re impulsion = Départ ; 2e impulsion = Arrivée $\rightarrow$ **Freinage actif par inversion de polarité ($150\text{ ms}$) puis court-circuit magnétique**. |
-| **Qualification Q2 : Cube de $100\text{ mm}$ sur la piste** | Tout contact avec le cube invalide l'essai. Situé à $\ge 1\text{ m}$ d'un virage. | L'ultrason avant (`D6`/`D7`) scrute en tâche de fond. Si $\text{distance} \le 22\text{ cm}$ en ligne droite : passage dans l'état `AVOID_OBSTACLE` (déboîtement, contournement, réacquisition de la ligne). |
+| **Qualification Q2 : Cube de $100\text{ mm}$ sur la piste** | Tout contact avec le cube invalide l'essai. Situé à $\ge 1\text{ m}$ d'un virage. | L'ultrason avant (`D6`/`D7`) scrute en tâche de fond . Si $\text{distance} \le $ `DISTANCE_SECURITE_OBSTACLE_CM` sur 2 mesures consécutives : passage dans l'état `AVOID_OBSTACLE`. |
 | **Qualification Q1 : Disparition de la piste en virage gauche + Mur à $15\text{ cm}$** | Plus aucune ligne noire au sol ; un mur de $10\text{ cm}$ de haut longe la gauche à $15\text{ cm}$. | Si les 5 capteurs centraux lisent du blanc (`total_activation < seuil`) **ET** que l'ultrason gauche (`D11`/`D12`) mesure entre $8\text{ cm}$ et $25\text{ cm}$ : basculement automatique sur un **PID de suivi de mur** ($\text{consigne} = 150\text{ mm}$) jusqu'au retour de la ligne noire. |
 | **Chapitre 10 : Éclairage ambiant non uniforme** | Les ombres ou spots lumineux faussent les seuils des phototransistors. | **Détection synchrone via `D13` (`Q1`)** : pour chaque cycle, on mesure `ADC_ON` (`D13 = HIGH`), puis `ADC_OFF` (`D13 = LOW`). La différence `Δ = ADC_ON - ADC_OFF` permet de soustraire la composante de lumière ambiante. | |
 | **Chapitre 5 : Aucun PC autorisé pendant les 3 min d'essais** | Impossible de recompiler pour ajuster la vitesse ou recalibrer les capteurs. | Routine d'auto-calibration au démarrage + utilisation d'un potentiomètre réglable au tournevis sur la broche libre `A7` pour ajuster la vitesse maximale sur le terrain. |
@@ -147,16 +149,11 @@ Pour ne jamais dépendre du matériel pendant le développement, le code est dé
 1. **Orientation de l'Arduino Nano :** Le connecteur **USB** doit impérativement pointer vers le **connecteur jaune XT30 et le module abaisseur vert `U1`**.(On peut aussi vérifier que les broches `GND` de l'Arduino sont connectées avec la borne négative du connecteur `XT30`) Sens de la batterie: `+` en bas, `-` en haut.
 2. **Réglage préalable du convertisseur Buck `U1` (`MP1584EN`) :** La sortie `OUT+` du régulateur est reliée directement à la broche `+5V` de l'Arduino **ne jamais l'insérer avant d'avoir mesuré $+5.0\text{ V}$ au voltmètre**. Une tension supérieure à $5.5\text{ V}$ détruirait instantanément le microcontrôleur.
 3. **Emplcaement du code  :** Le code doit être placé dans le dossier `Arduino/libraries`. Faire git clone dans ce dossier.
-4. **Libraires/dépendances :** Installer à partir de l'Arduino IDE la librairie `Newping`
+4. **Librairies/dépendances :** Installer à partir de l'Arduino IDE la librairie `NewPing`
 
 ---
-## 5. Pistes d'amélioration du code
 
-1. **line_sensor.cpp:** `digitalWrite` et `analogRead` sont encore utilisés, on peut utiliser les registres du microcontrôleur. Changer le délai actuel de 150µs (temps de commutation du transistor Pilote) peut rendre le robot plus rapide. Changer le tableau des poids des capteurs centraux.
-2. **obstacle_sensor.cpp:** Utiliser des interruptions peut être plus efficace que des fonctions bloquantes.
-
-
-## 6. Spécification et plan de test — Module `line_sensor`
+## 5. Spécification et plan de test — Module `line_sensor`
 
 ### 1. Rôle et contrat du module
 Le module transforme la lecture électrique des capteurs infrarouges en informations directement exploitables par l'asservissement et la machine d'états :
@@ -193,7 +190,7 @@ Le module transforme la lecture électrique des capteurs infrarouges en informat
 Le module `line_sensor` est considéré comme **validé** uniquement lorsque les tests `IR-01` à `IR-10` sont `PASS` sur le matériel réel (et non seulement en simulation).
 
 
-## 7. Spécification et plan de test — Module `moteurs`
+## 6. Spécification et plan de test — Module `moteurs`
 
 ### 1. Rôle et contrat du module
 Le module pilote le double pont en H `L293D` (`U101`) via `analogWrite()` sur `D9`/`D10` et les broches de direction `D2` à `D5`. On pourra plus tard remplacer les fonctions `analogWrite()` par une manipulation directe des registres si cela s'avère nécessaire :
@@ -227,6 +224,24 @@ Le module pilote le double pont en H `L293D` (`U101`) via `analogWrite()` sur `D
 ### 4. Critère de sortie du module
 Le module `moteurs` est considéré comme **validé** uniquement lorsque les tests `MOT-01` à `MOT-12` sont `PASS` sur le matériel réel (en complément des vérifications logiques sur Wokwi).
 
+## 7. Spécification et plan de test — Module `ultrason - obstacle_sensor`
+
+> Pour l'instant, seul le capteur ultrason **avant** est codé
+
+### 1. Rôle et contrat du module
+Le module pilote le capteur ultrason avant `HC-SR04` à l'aide de la librairie externe **`NewPing`** (`_sonar.ping_cm()`). Il expose une mesure de distance filtrée et cadencée sans imposer un tir ultrason à chaque itération de la boucle d'asservissement :
+
+ **Unité** : toutes les distances sont exprimées en **centimètres (`cm`)**.
+
+### 2. Cas de test
+
+Les tests devront vérifier les différents points :
+
+- **Conflits:** non interférece des capteurs [ ]
+- **mesure précise** : distance fiable, faire un tableau [ ]
+- **Temps d'exécution :** Temps processeur suffisament court pour ne pas perturber le robot [ ]
+
+
 ## 8. État actuel du projet
 
 - **PCB :** ancienne version (brancher manuellement les 2 capteurs US, +2 capteurs IR)
@@ -237,19 +252,27 @@ Le module `moteurs` est considéré comme **validé** uniquement lorsque les tes
 - `config.h` : constantes et pinout quasiment fixées
 - `moteurs.{h,cpp}` : [écrit non testé]
 - `line_sensor.{h,cpp}` : [écrit, pré-validé sur Wokwi : `IR-02`, `IR-03`, `IR-06`, `IR-08`, `IR-09`, `IR-10`]
-- `obstacle_sensor.{h,cpp}` : [non écrit]
+- `obstacle_sensor.{h,cpp}` : [écrit non testé — capteur avant `D6`/`D7` uniquement]
 - `asservissement_pid.{h,cpp}` : [non écrit]
 
 ### Fichiers `examples/`
 - `f1_main` : machine à état [non écrit]
 - `test_moteurs` : [écrit non testé]
 - `test_IR` : [écrit, pré-validé sur Wokwi — reste validation sur matériel réel]
-- `test_US` : [non écrit]
+- `test_US` : [écrit non testé — capteur avant `D6`/`D7` uniquement]
 - `arduino_nano_fonctionnement` : [écrit non testé]
 
 ### Plan du projet
 1. Alim 5 V + continuité [Non Fait]
-2. Tests unitaires (`test_IR`, `test_US`, `test_moteurs`) [Non Fait]
+2. Tests unitaires: définition des objectifs et écriture des fichiers de test [Non Fait]
 3. `f1_main` Q3 (suivi ligne + croisements + arrêt) [Non Fait]
-4. Q2 (obstacle) puis Q1 (mur) [Non Fait]
-5. Optimisation du code avec registres/interruptions [Non Fait]
+4. Q2 : procédure d'évitement d'obstacle [Non Fait]
+5. Q1 : procédure de contournement (virage avec mur pour se repérer) [Non Fait]
+6. Optimisation du code avec registres/interruptions [Non Fait]
+
+
+
+## 9. Pistes d'amélioration
+
+1. **line_sensor.cpp:** `digitalWrite` et `analogRead` sont encore utilisés, on peut utiliser les registres du microcontrôleur. Changer le délai actuel de 150µs (temps de commutation du transistor Pilote) peut rendre le robot plus rapide. Changer le tableau des poids des capteurs centraux.
+2. **obstacle_sensor.cpp:** Implémenter le capteur latéral gauche (`D11`/`D12`, suivi de mur Q1) avec alternance temporelle des tirs pour éviter les interférences acoustiques entre les deux `HC-SR04`, puis envisager une mesure par interruptions (au lieu des appels bloquants de `NewPing`).
