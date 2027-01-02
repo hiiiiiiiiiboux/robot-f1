@@ -6,7 +6,7 @@ Robot suiveur de ligne — **Club Robotique Esisar**, engagé au **TNRS (Catégo
 
 1. Cloner le dépôt dans `Arduino/libraries/` :
    ```bash
-   git clone <url-du-depot> robot-f1
+   git clone https://github.com/hiiiiiiiiiboux/robot-f1 robot-f1
    ```
 2. Installer la librairie **`NewPing`** depuis le gestionnaire de librairies de l'Arduino IDE.
 
