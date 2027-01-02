@@ -16,6 +16,7 @@ Robot suiveur de ligne — **Club Robotique Esisar**, engagé au **TNRS (Catégo
 - [ ] Sens batterie : **`+`** en bas, **`-`** en haut.
 - [ ] Continuité vérifiée entre les broches `GND` de la Nano et la borne négative du **XT30**.
 - [ ] Tension `OUT+` du `MP1584EN` (`U1`) mesurée à **`+5.0 V`** au voltmètre **avant** d'insérer la Nano (jamais **`> 5.5 V`**).
+- [ ] Si besoin, câbler les composants supplémentaires en suivant +[documentation/hardware.md](documentation/hardware.md)
 
 ## Documentation
 
