@@ -42,15 +42,15 @@
     {
       "type": "wokwi-potentiometer",
       "id": "pot_a6",
-      "top": -60,
-      "left": -100,
+      "top": -190,
+      "left": 420,
       "attrs": { "value": "0" }
     },
     {
       "type": "wokwi-potentiometer",
       "id": "pot_a0",
-      "top": -60,
-      "left": 100,
+      "top": -190,
+      "left": 540,
       "attrs": { "value": "0" }
     },
     {
